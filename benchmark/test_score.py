@@ -12,6 +12,8 @@ import json
 import unittest
 from pathlib import Path
 
+import aggregate_runs
+import make_eval_set
 import score
 import llm_reference
 
@@ -103,6 +105,80 @@ class Aggregate(unittest.TestCase):
         result = score.score([error_item(), guard_item()], {})
         total = sum(b["items"] for b in result["by_category"].values())
         self.assertEqual(total, 2)
+
+    def test_entity_type_breakdown_counts_every_item(self):
+        typed = dict(error_item(), entity_type="industry")
+        items = [typed, error_item("e2"), guard_item()]
+        result = score.score(items, {"e1": typed["expected"]})
+        buckets = result["by_entity_type"]
+        self.assertEqual(sum(b["items"] for b in buckets.values()),
+                         result["items"]["total"])
+        self.assertEqual(buckets["industry"]["fixed"], 1)
+        self.assertEqual(buckets["unlabeled"]["items"], 1)  # no entity_type yet
+        self.assertEqual(buckets["trap"]["items"], 1)
+
+
+class EntityTypeSlices(unittest.TestCase):
+    """aggregate_runs: per-entity_type net score with a paired bootstrap CI."""
+
+    def items(self, pairs: int, entity_type: str) -> list[dict]:
+        out = []
+        for n in range(pairs):
+            item = error_item(f"{entity_type}-{n}")
+            item.update(wrong=f"w{n}", right=f"r{n}", entity_type=entity_type)
+            out.append(item)
+        return out
+
+    def runs(self, items: list[dict], fixed_every: int) -> list[list[dict]]:
+        preds = [{i["id"]: (i["expected"] if k % fixed_every == 0 else i["input"])
+                  for k, i in enumerate(items)} for _ in range(2)]
+        return [score.score(items, p)["per_item"] for p in preds]
+
+    def test_same_inputs_same_interval(self):
+        items = self.items(30, "listed_company")
+        runs = self.runs(items, 3)
+        slices = aggregate_runs.item_slices(items)
+        first = aggregate_runs.slice_bootstrap(runs, slices)
+        second = aggregate_runs.slice_bootstrap(runs, slices)
+        self.assertEqual(first, second)
+        entry = first["listed_company"]
+        self.assertAlmostEqual(entry["net_score"], 10 / 30, places=4)
+        low, high = entry["ci95"]
+        self.assertLess(low, entry["net_score"])
+        self.assertGreater(high, entry["net_score"])
+
+    def test_small_slice_gets_no_number(self):
+        items = self.items(aggregate_runs.MIN_SLICE_PAIRS - 1, "macro")
+        entry = aggregate_runs.slice_bootstrap(
+            self.runs(items, 2), aggregate_runs.item_slices(items))["macro"]
+        self.assertIsNone(entry["net_score"])
+        self.assertIsNone(entry["ci95"])
+        self.assertEqual(entry["note"], f"n<{aggregate_runs.MIN_SLICE_PAIRS}, no CI")
+
+    def test_items_of_one_pair_are_one_cluster(self):
+        first = self.items(1, "metric")[0]
+        twin = dict(first, id="metric-0b")
+        entry = aggregate_runs.slice_bootstrap(
+            self.runs([first, twin], 1),
+            aggregate_runs.item_slices([first, twin]))["metric"]
+        self.assertEqual((entry["pairs"], entry["error_items"]), (1, 2))
+
+
+class EvalSetLabels(unittest.TestCase):
+    """make_eval_set refreshes entity_type onto carried items, like category."""
+
+    PAIR = {"wrong": "변합기", "right": "변압기", "category": "term", "tier": "B"}
+
+    def test_carried_items_pick_up_entity_type(self):
+        before = make_eval_set.build([dict(self.PAIR)], [])
+        self.assertTrue(all("entity_type" not in i for i in before))
+        previous = {i["id"]: i for i in before}
+        after = make_eval_set.build([dict(self.PAIR, entity_type="industry")], [],
+                                    previous)
+        self.assertEqual([i["id"] for i in after], [i["id"] for i in before])
+        self.assertTrue(all(i["entity_type"] == "industry" for i in after))
+        strip = lambda i: {k: v for k, v in i.items() if k != "entity_type"}
+        self.assertEqual([strip(i) for i in after], before)
 
 
 class CliParsers(unittest.TestCase):

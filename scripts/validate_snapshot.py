@@ -63,6 +63,18 @@ ENUMS = {
     "tier": {"A", "B"},
     "evidence": {"human", "auditor-consensus", "goldset-alignment"},
     "category": {"stock", "term", "number", "other", "general"},
+    # SCHEMA.md → entity_type. Enforced only where the field is present; see
+    # OPTIONAL_FIELDS for why it may be absent.
+    "entity_type": {"listed_company", "private_company", "index", "industry",
+                    "metric", "macro", "finance_term", "number", "general"},
+}
+# SCHEMA.md → entity_type. Added after v2026.10, and data/ is rewritten only by
+# the monthly release, so the committed snapshot predates it. A field that
+# FIELDS required would fail every check of that snapshot until then; instead
+# it is type-checked where present, and its absence is a warning
+# (check_entity_type_review) - the same severity as an unreviewed category.
+OPTIONAL_FIELDS: dict[str, object] = {
+    "entity_type": (str, type(None)),
 }
 META_KEYS = ("dataset", "exported_at", "pair_count", "corpus", "pairs")
 
@@ -162,6 +174,10 @@ def check_pairs(payload: dict, fail, warn) -> None:
             if not isinstance(pair[field], expected):
                 fail(f"{where}: '{field}' is {type(pair[field]).__name__}, "
                      f"expected {expected} (SCHEMA.md → field table)")
+        for field, expected in OPTIONAL_FIELDS.items():
+            if field in pair and not isinstance(pair[field], expected):
+                fail(f"{where}: '{field}' is {type(pair[field]).__name__}, "
+                     f"expected {expected} (SCHEMA.md → field table)")
         for field, allowed in ENUMS.items():
             value = pair.get(field)
             if value is not None and value not in allowed:
@@ -215,7 +231,9 @@ def check_csv(payload: dict, csv_path: Path, fail, warn) -> None:
         fail(f"pairs.csv has {len(rows)} rows, pairs.json has {len(pairs)}")
         return
     for idx, (row, pair) in enumerate(zip(rows, pairs)):
-        for field in FIELDS:
+        # Optional fields are compared wherever the json carries them: a csv
+        # that drops a column the json has is the drift this check exists for.
+        for field in [*FIELDS, *(f for f in OPTIONAL_FIELDS if f in pair)]:
             got, want = row.get(field), pair.get(field)
             if field == "auditor_models":
                 want = ";".join(want or [])
@@ -357,6 +375,55 @@ def check_category_review(payload: dict, path: Path, fail, warn) -> None:
           f"{len(unreviewed)} unclassified pair(s) shipping")
 
 
+def check_entity_type_review(payload: dict, path: Path, fail, warn) -> None:
+    """SCHEMA.md → entity_type: the verdict file, checked like the category one.
+
+    Same failure modes as check_category_review - a malformed or unknown
+    verdict, a duplicate, a verdict naming a pair that has left - with the same
+    severities. The unclassified case is simpler: every pair is meant to carry
+    an entity_type, so a missing or null one warns "classify it before
+    release". A snapshot where no pair carries the field at all predates it
+    (see OPTIONAL_FIELDS) and gets one warning rather than one per pair.
+    """
+    if not path.exists():
+        warn(f"{path.name} is missing — only number/general and registry tickers "
+             "will get an entity_type")
+        return
+    allowed = ENUMS["entity_type"]
+    verdicts: dict[tuple[str, str], str] = {}
+    for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) < 3:
+            fail(f"{path.name}:{lineno}: expected wrong<TAB>right<TAB>entity_type<TAB>why")
+            continue
+        key = (parts[0], parts[1])
+        if parts[2] not in allowed:
+            fail(f"{path.name}:{lineno}: entity_type={parts[2]!r} not in {sorted(allowed)}")
+        if key in verdicts:
+            fail(f"{path.name}:{lineno}: duplicate verdict for {parts[0]}→{parts[1]}")
+        verdicts[key] = parts[2]
+
+    pairs = payload.get("pairs") or []
+    shipped = {(p.get("wrong"), p.get("right")) for p in pairs}
+    for key in sorted(verdicts.keys() - shipped):
+        warn(f"{path.name}: verdict for {key[0]}→{key[1]} names a pair that is not "
+             "in this snapshot — withdrawn upstream, or the surface changed")
+    if pairs and not any("entity_type" in p for p in pairs):
+        warn("no pair carries entity_type — this snapshot predates the field "
+             "(SCHEMA.md → entity_type); the next export adds it")
+        print(f"  entity_type verdicts: {len(verdicts)}, field absent from snapshot")
+        return
+    missing = sorted((p.get("wrong"), p.get("right")) for p in pairs
+                     if p.get("entity_type") is None)
+    for key in missing:
+        warn(f"{key[0]}→{key[1]} ships without an entity_type — add a verdict to "
+             f"{path.name} and classify it before release")
+    print(f"  entity_type verdicts: {len(verdicts)}, "
+          f"{len(missing)} unclassified pair(s) shipping")
+
+
 def check_person_names(payload: dict, ggulmuse: Path, require: bool, fail, warn) -> None:
     """Last line of defence, after the exporter's filter (AGENTS.md hard line)."""
     names, sources = exclusion_names(ggulmuse)
@@ -477,6 +544,9 @@ def main() -> None:
     ap.add_argument("--category-review", type=Path,
                     default=REPO / "scripts" / "category-review.tsv",
                     help="verdict file for pairs the registry cannot classify")
+    ap.add_argument("--entity-type-review", type=Path,
+                    default=REPO / "scripts" / "entity-type-review.tsv",
+                    help="entity_type verdict file (SCHEMA.md → entity_type)")
     ap.add_argument("--ggulmuse", type=Path, default=GGULMUSE_DEFAULT)
     ap.add_argument("--require-person-list", action="store_true",
                     help="fail (not warn) when no exclusion list is available")
@@ -500,6 +570,7 @@ def main() -> None:
     # Not under --dir: the verdicts live with the exporter that applies them,
     # not with the snapshot they classify.
     check_category_review(payload, args.category_review, fail, warn)
+    check_entity_type_review(payload, args.entity_type_review, fail, warn)
     if not args.skip_prose:
         check_prose_stats(payload, fail, warn)
 

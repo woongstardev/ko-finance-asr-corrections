@@ -1,0 +1,155 @@
+# Entity-type verdicts: what kind of thing each corrected form names.
+#
+# `entity_type` (docs/SCHEMA.md) is a finer label than `category`, added so the
+# benchmark can report results per entity type the way ProfASR-Bench (arXiv
+# 2512.23686) slices typed finance entities - a dictionary that is good on
+# listed tickers and poor on macro vocabulary should be able to show it. It sits
+# beside `category`, which stays as it is.
+#
+# entity_type_of() in scripts/export_pairs.py derives the value in this order:
+#   1. a verdict in this file;
+#   2. category number -> number, category general -> general;
+#   3. category stock with a ticker: `^...` -> index, a real exchange ->
+#      listed_company, market UNKNOWN -> private_company;
+#   4. otherwise nothing, and the validator warns until a verdict lands here.
+#
+# Unlike scripts/category-review.tsv, this file outranks the registry. The
+# registry sometimes resolves a word to the wrong identity - 우라늄 (uranium)
+# to a uranium miner's ticker, 챗지피티 (ChatGPT) to its maker - and a ticker
+# lookup cannot tell a product, a commodity or a company apart. A recorded
+# verdict is the more specific evidence, so it wins.
+#
+# The label is about the corrected form `right`, never the misrecognition.
+# A corrected form naming several entities takes the first one.
+#
+# Columns: wrong <TAB> right <TAB> entity_type <TAB> why
+# Values:
+#   listed_company   listed equity
+#   private_company  unlisted company or brand
+#   index            market index or exchange
+#   industry         industry, sector, product, technology or commodity
+#   metric           company- or price-level financial metric
+#   macro            macroeconomy, central banks, rates, macro events
+#   finance_term     trading, market-structure or corporate-finance vocabulary
+#   number           amount/figure damage
+#   general          ordinary Korean
+#
+# Reviewed 2026-11-05 against the 228-pair v2026.10 snapshot.
+
+FMC	FOMC	macro	macroeconomy, central banks, rates and macro events
+펀더멘탈	펀더멘털	metric	company or price-level financial metric
+밸루에이션	밸류에이션	metric	company or price-level financial metric
+엔트로픽	앤트로픽	private_company	unlisted company or brand
+업항	업황	finance_term	trading, market-structure or corporate-finance vocabulary
+수납매	순환매	finance_term	trading, market-structure or corporate-finance vocabulary
+변합기	변압기	industry	industry, sector, product, technology or commodity
+휴먼노이드	휴머노이드	industry	industry, sector, product, technology or commodity
+장기체	장기채	macro	macroeconomy, central banks, rates and macro events
+실험률	실업률	macro	macroeconomy, central banks, rates and macro events
+미국체	미국채	macro	macroeconomy, central banks, rates and macro events
+해치 펀드	헤지 펀드	finance_term	trading, market-structure or corporate-finance vocabulary
+엔트로피	앤트로픽	private_company	unlisted company or brand
+영업익	영업이익	metric	company or price-level financial metric
+휘발류	휘발유	industry	industry, sector, product, technology or commodity
+브랜트	브렌트	industry	industry, sector, product, technology or commodity
+다컴버블	닷컴 버블	macro	macroeconomy, central banks, rates and macro events
+삼성자가	삼성전자가	listed_company	listed company the registry does not resolve in this surface form
+시가 총의	시가총액	metric	company or price-level financial metric
+골드만 싹스	골드만 삭스	listed_company	listed company the registry does not resolve in this surface form
+보스턴 다이네믹스	보스턴 다이내믹스	private_company	unlisted company or brand
+출화량	출하량	metric	company or price-level financial metric
+잭슨놀 미팅	잭슨홀 미팅	macro	macroeconomy, central banks, rates and macro events
+하이퍼스러들	하이퍼스케일러들	industry	industry, sector, product, technology or commodity
+채치T	챗지피티	industry	product; the registry maps it to its maker
+다오가	다우가	index	market index or exchange
+시가총이	시가총액이	metric	company or price-level financial metric
+블랙락	블랙록	listed_company	listed company the registry does not resolve in this surface form
+삼성자는	삼성전자는	listed_company	listed company the registry does not resolve in this surface form
+전환사체	전환사채	finance_term	trading, market-structure or corporate-finance vocabulary
+턴라운드	턴어라운드	finance_term	trading, market-structure or corporate-finance vocabulary
+마이크로 테크놀로지	마이크론 테크놀로지	listed_company	listed company the registry does not resolve in this surface form
+올리브형	올리브영	private_company	unlisted company or brand
+손바임	손바뀜	finance_term	trading, market-structure or corporate-finance vocabulary
+지정확정 리스크	지정학적 리스크	macro	macroeconomy, central banks, rates and macro events
+대공항	대공황	macro	macroeconomy, central banks, rates and macro events
+HBN	HBM	industry	industry, sector, product, technology or commodity
+제약 바위	제약 바이오	industry	industry, sector, product, technology or commodity
+소부 장단에	소부장에	industry	industry, sector, product, technology or commodity
+근원 PC	근원 PCE	macro	macroeconomy, central banks, rates and macro events
+컨센스	컨센서스	metric	company or price-level financial metric
+업정이	업종이	finance_term	trading, market-structure or corporate-finance vocabulary
+삼성자 SK 하이닉스	삼성전자 SK하이닉스	listed_company	listed company the registry does not resolve in this surface form
+시카총	시가총액	metric	company or price-level financial metric
+업정들	업종들	finance_term	trading, market-structure or corporate-finance vocabulary
+K뷰T	K뷰티	industry	industry, sector, product, technology or commodity
+삼성자를	삼성전자를	listed_company	listed company the registry does not resolve in this surface form
+컨서시엄	컨소시엄	finance_term	trading, market-structure or corporate-finance vocabulary
+코싹이	코스닥이	index	market index or exchange
+사무 펀드	사모 펀드	finance_term	trading, market-structure or corporate-finance vocabulary
+업정별	업종별	finance_term	trading, market-structure or corporate-finance vocabulary
+삼성자도	삼성전자도	listed_company	listed company the registry does not resolve in this surface form
+반조체	반도체	industry	industry, sector, product, technology or commodity
+마이콘 테크놀로지	마이크론 테크놀로지	listed_company	listed company the registry does not resolve in this surface form
+누리오 발사	누리호 발사	industry	industry, sector, product, technology or commodity
+대차장고	대차잔고	metric	company or price-level financial metric
+삼성자와	삼성전자와	listed_company	listed company the registry does not resolve in this surface form
+반도지	반도체	industry	industry, sector, product, technology or commodity
+ACBM	HBM	industry	industry, sector, product, technology or commodity
+부총제	부총재	macro	macroeconomy, central banks, rates and macro events
+고형 지표	고용 지표	macro	macroeconomy, central banks, rates and macro events
+단도체	반도체	industry	industry, sector, product, technology or commodity
+소부 장단이	소부장이	industry	industry, sector, product, technology or commodity
+연한산 매출	연환산 매출	metric	company or price-level financial metric
+가이더스	가이던스	metric	company or price-level financial metric
+변동상	변동성	metric	company or price-level financial metric
+업정은	업종은	finance_term	trading, market-structure or corporate-finance vocabulary
+업정에	업종에	finance_term	trading, market-structure or corporate-finance vocabulary
+유상진자	유상증자	finance_term	trading, market-structure or corporate-finance vocabulary
+지정확전 리스크	지정학적 리스크	macro	macroeconomy, central banks, rates and macro events
+미스비C	미쓰비시	listed_company	listed company the registry does not resolve in this surface form
+마이크 테크놀로지	마이크론 테크놀로지	listed_company	listed company the registry does not resolve in this surface form
+소부 장단들	소부장들	industry	industry, sector, product, technology or commodity
+디램과 랜드 플래시	디램과 낸드 플래시	industry	industry, sector, product, technology or commodity
+기적 분석	기술적 분석	finance_term	trading, market-structure or corporate-finance vocabulary
+서브라임 모기지	서브프라임 모기지	macro	macroeconomy, central banks, rates and macro events
+업정을	업종을	finance_term	trading, market-structure or corporate-finance vocabulary
+1라리가	일라이릴리가	listed_company	listed company the registry does not resolve in this surface form
+FFC	FOMC	macro	macroeconomy, central banks, rates and macro events
+소부 장단안에서	소부장 안에서	industry	industry, sector, product, technology or commodity
+소부 장단도	소부장도	industry	industry, sector, product, technology or commodity
+해제 펀드	헤지 펀드	finance_term	trading, market-structure or corporate-finance vocabulary
+HCBM	HBM	industry	industry, sector, product, technology or commodity
+업정으로	업종으로	finance_term	trading, market-structure or corporate-finance vocabulary
+롱쇼 전략	롱숏 전략	finance_term	trading, market-structure or corporate-finance vocabulary
+외안 보유고	외환 보유고	macro	macroeconomy, central banks, rates and macro events
+기수적 분석	기술적 분석	finance_term	trading, market-structure or corporate-finance vocabulary
+반체 소부장	반도체 소부장	industry	industry, sector, product, technology or commodity
+매도체	반도체	industry	industry, sector, product, technology or commodity
+밤도체	반도체	industry	industry, sector, product, technology or commodity
+MCD	MACD	metric	company or price-level financial metric
+공배도	공매도	finance_term	trading, market-structure or corporate-finance vocabulary
+업정입니다	업종입니다	finance_term	trading, market-structure or corporate-finance vocabulary
+대돌림 구간	되돌림 구간	finance_term	trading, market-structure or corporate-finance vocabulary
+역초세	역추세	finance_term	trading, market-structure or corporate-finance vocabulary
+종목면	종목명	finance_term	trading, market-structure or corporate-finance vocabulary
+파운트리	파운드리	industry	industry, sector, product, technology or commodity
+업정과	업종과	finance_term	trading, market-structure or corporate-finance vocabulary
+기술 탈치를	기술 탈취를	finance_term	trading, market-structure or corporate-finance vocabulary
+코스하고	코스닥으로	index	market index or exchange
+소부 장단을	소부장을	industry	industry, sector, product, technology or commodity
+업정인	업종인	finance_term	trading, market-structure or corporate-finance vocabulary
+허들 웨이트	허들 레이트	metric	company or price-level financial metric
+갤러시	갤럭시	industry	industry, sector, product, technology or commodity
+본동성	변동성	metric	company or price-level financial metric
+하이버스케일	하이퍼스케일	industry	industry, sector, product, technology or commodity
+나상은	나스닥은	index	market index or exchange
+오라늄	우라늄	industry	commodity; the registry maps it to CCJ, which names a company, not the word
+유라늄	우라늄	industry	commodity; the registry maps it to CCJ, which names a company, not the word
+슈머로이드	휴머노이드	industry	industry, sector, product, technology or commodity
+ACDS	HTS	finance_term	trading, market-structure or corporate-finance vocabulary
+줄린이의 법칙	주린이의 법칙	finance_term	trading, market-structure or corporate-finance vocabulary
+코사 넣어	코스닥 넣어	index	market index or exchange
+4쪽 보행	사족 보행	industry	industry, sector, product, technology or commodity
+공매돌	공매도	finance_term	trading, market-structure or corporate-finance vocabulary
+DT 5	DDR5	industry	industry, sector, product, technology or commodity
+우라님	우라늄	industry	commodity; the registry maps it to CCJ, which names a company, not the word

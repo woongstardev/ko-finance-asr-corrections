@@ -305,6 +305,12 @@ def render_report(
         lines.append("## category=other (review before release)")
         lines += [f"- {s}" for s in export_report["review_other"]]
         lines.append("")
+    if export_report.get("entity_type_missing"):
+        # SCHEMA.md → entity_type. A verdict in scripts/entity-type-review.tsv
+        # is where each of these lands.
+        lines.append("## entity_type missing (classify before release)")
+        lines += [f"- {s}" for s in export_report["entity_type_missing"]]
+        lines.append("")
     if export_report.get("unknown_source"):
         lines.append("## ✖ unmapped evidence source (refresh treated as FAILURE)")
         lines += [f"- {s}" for s in export_report["unknown_source"]]

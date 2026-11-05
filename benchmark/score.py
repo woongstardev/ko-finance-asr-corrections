@@ -46,6 +46,18 @@ REPO = Path(__file__).resolve().parent.parent
 DEFAULT_EVAL = REPO / "benchmark" / "eval-set.json"
 
 CATEGORIES = ("stock", "term", "number", "other", "trap")
+# SCHEMA.md → entity_type, in report order. Traps are not about a pair and get
+# their own row, as in CATEGORIES; items from a snapshot that predates the
+# field fall under "unlabeled" rather than vanishing from the breakdown.
+ENTITY_TYPES = ("listed_company", "private_company", "index", "industry", "metric",
+                "macro", "finance_term", "number", "general", "trap", "unlabeled")
+
+
+def entity_type_key(item: dict) -> str:
+    """The by_entity_type bucket an item falls in."""
+    if item.get("kind") == "trap":
+        return "trap"
+    return item.get("entity_type") or "unlabeled"
 
 
 def load_predictions(path: Path) -> dict[str, str]:
@@ -120,6 +132,11 @@ def score(items: list[dict], preds: dict[str, str]) -> dict:
         "missing": 0,
     }
     by_category: dict[str, dict[str, int]] = {}
+    # Same buckets as by_category, sliced by SCHEMA.md → entity_type. Counts
+    # only; benchmark/aggregate_runs.py puts confidence intervals on the
+    # per-type net score, because most slices are small enough that a bare
+    # rate would be read as more than it is.
+    by_entity_type: dict[str, dict[str, int]] = {}
     by_variant: dict[str, dict[str, int]] = {}
     per_item: list[dict] = []
     n_error = n_guard = 0
@@ -130,6 +147,11 @@ def score(items: list[dict], preds: dict[str, str]) -> dict:
             cat, {"items": 0, "fixed": 0, "missed": 0, "mangled": 0, "over": 0}
         )
         bucket["items"] += 1
+        typed = by_entity_type.setdefault(
+            entity_type_key(item),
+            {"items": 0, "fixed": 0, "missed": 0, "mangled": 0, "over": 0},
+        )
+        typed["items"] += 1
 
         output = preds.get(item["id"])
         if output is None:
@@ -141,6 +163,7 @@ def score(items: list[dict], preds: dict[str, str]) -> dict:
             outcome, damaged = _slot_state(item, output)
             tally[outcome] += 1
             bucket[outcome] += 1
+            typed[outcome] += 1
             variant = by_variant.setdefault(
                 item.get("variant", "plain"), {"items": 0, "fixed": 0}
             )
@@ -149,6 +172,7 @@ def score(items: list[dict], preds: dict[str, str]) -> dict:
             if damaged:
                 tally["over_error_context"] += 1
                 bucket["over"] += 1
+                typed["over"] += 1
             per_item.append(
                 {"id": item["id"], "outcome": outcome, "context_damage": damaged}
             )
@@ -159,6 +183,7 @@ def score(items: list[dict], preds: dict[str, str]) -> dict:
                 key = "over_trap" if item["kind"] == "trap" else "over_clean"
                 tally[key] += 1
                 bucket["over"] += 1
+                typed["over"] += 1
             per_item.append(
                 {
                     "id": item["id"],
@@ -190,6 +215,7 @@ def score(items: list[dict], preds: dict[str, str]) -> dict:
         "net_score": ((tally["fixed"] - over_total) / n_error) if n_error else 0.0,
         "missing_predictions": tally["missing"],
         "by_category": by_category,
+        "by_entity_type": by_entity_type,
         "by_variant": by_variant,
         "per_item": per_item,
     }
@@ -222,6 +248,19 @@ def report(result: dict, name: str, previous: dict | None = None) -> str:
             f"  {cat:<12} {b['items']:6} {b['fixed']:6} {b['missed']:7} "
             f"{b['mangled']:8} {b['over']:5}"
         )
+    # Printed only once some item is labelled: on an eval set built before the
+    # field, the whole table would be one "unlabeled" row repeating the total.
+    typed = result.get("by_entity_type") or {}
+    if set(typed) - {"trap", "unlabeled"}:
+        lines += ["", "  entity_type      items  fixed  missed  mangled  over"]
+        for et in ENTITY_TYPES:
+            b = typed.get(et)
+            if not b:
+                continue
+            lines.append(
+                f"  {et:<15} {b['items']:6} {b['fixed']:6} {b['missed']:7} "
+                f"{b['mangled']:8} {b['over']:5}"
+            )
     if result.get("by_variant"):
         lines += ["", "  error variant  items  fixed  recall"]
         for name_, b in sorted(result["by_variant"].items()):

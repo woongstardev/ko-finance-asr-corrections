@@ -51,6 +51,7 @@ PUBLIC_FIELDS = [
     "tier",
     "evidence",
     "category",
+    "entity_type",
     "ticker",
     "market",
     "auditor_models",
@@ -117,6 +118,74 @@ def categorize(wrong: str, right: str, kind: str | None,
     if any(ch.isdigit() for ch in right):
         return "number"
     return "other"
+
+
+ENTITY_TYPE_REVIEW = REPO / "scripts" / "entity-type-review.tsv"
+
+# Listing venues that make a registry hit a listed company. A ticker on any
+# other market string is left unclassified on purpose: the validator then warns,
+# and a person decides, rather than this list guessing what a new venue means.
+LISTED_MARKETS = {
+    "KOSPI", "KOSDAQ", "KONEX",
+    "NASDAQ", "NYSE", "AMEX", "NYSEARCA",
+    "TSE", "HKEX", "SSE", "SZSE", "LSE", "XETRA", "EURONEXT",
+}
+
+
+def load_entity_type_review() -> dict[tuple[str, str], str]:
+    """Recorded entity_type verdicts (SCHEMA.md → entity_type).
+
+    Same shape as the category file, opposite precedence: see
+    entity_type_of() for why a verdict here beats the registry.
+    """
+    verdicts: dict[tuple[str, str], str] = {}
+    if not ENTITY_TYPE_REVIEW.exists():
+        print(f"WARNING: no entity-type review at {ENTITY_TYPE_REVIEW} — only "
+              "number/general and registry tickers will get an entity_type",
+              file=sys.stderr)
+        return verdicts
+    for line in ENTITY_TYPE_REVIEW.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) < 3:
+            print(f"WARNING: malformed entity-type review line: {line!r}",
+                  file=sys.stderr)
+            continue
+        verdicts[(parts[0], parts[1])] = parts[2]
+    return verdicts
+
+
+def entity_type_of(pair: dict, review: dict[tuple[str, str], str]) -> str | None:
+    """What kind of thing the corrected form names (SCHEMA.md → entity_type).
+
+    `pair` needs wrong, right, category, ticker and market. Order matters:
+
+    1. A recorded verdict wins over everything, unlike categorize(). The
+       registry is sometimes wrong in a way category cannot see (우라늄 resolves
+       to a uranium miner's ticker, 챗지피티 to its maker), and a ticker lookup
+       cannot tell a product or a commodity from a company.
+    2. category number/general carry over unchanged.
+    3. A stock row with a ticker: `^` symbols are indices; a real exchange is a
+       listed company; market UNKNOWN is the registry knowing the name but no
+       listing, i.e. a private company.
+    4. Anything else is None, which the validator reports as unclassified.
+    """
+    reviewed = review.get((pair["wrong"], pair["right"]))
+    if reviewed:
+        return reviewed
+    category = pair.get("category")
+    if category in ("number", "general"):
+        return category
+    ticker, market = pair.get("ticker"), pair.get("market")
+    if category == "stock" and ticker:
+        if ticker.startswith("^"):
+            return "index"
+        if market in LISTED_MARKETS:
+            return "listed_company"
+        if market == "UNKNOWN":
+            return "private_company"
+    return None
 
 
 # The person-exclusion list is private data (it names real people via their
@@ -203,12 +272,14 @@ def main() -> None:
     rows = load_dictionary_rows()
     exclusions = load_exclusions()
     category_review = load_category_review()
+    entity_type_review = load_entity_type_review()
     corpus_counts, corpus_meta = load_corpus_counts()
     corpus_meta = {**corpus_meta, **load_corpus_profile()} if corpus_meta else corpus_meta
 
     shipped: list[dict] = []
     dropped_person: list[str] = []
     review_other: list[str] = []
+    entity_type_missing: list[str] = []
     unknown_source: list[str] = []
 
     for e in rows:
@@ -227,6 +298,13 @@ def main() -> None:
         category = categorize(e.wrong, e.right, kind, category_review)
         if category == "other" and (e.wrong, e.right) not in category_review:
             review_other.append(f"{e.wrong}→{e.right} ({e.tier})")
+        identity = _registry_identity(registry, e.right)
+        entity_type = entity_type_of(
+            {"wrong": e.wrong, "right": e.right, "category": category, **identity},
+            entity_type_review,
+        )
+        if entity_type is None:
+            entity_type_missing.append(f"{e.wrong}→{e.right} ({category})")
         evidence = EVIDENCE_BY_SOURCE.get(e.source or "")
         if evidence is None:
             # Never guess. An unmapped source means upstream grew a verification
@@ -242,7 +320,7 @@ def main() -> None:
                 # or filing data without a name match. Only the verified form is
                 # looked up - the misrecognized one is by definition not in any
                 # registry - and non-stock rows stay null rather than guessing.
-                **_registry_identity(registry, e.right),
+                **identity,
                 # The same scan counts the verified form, which is what turns a
                 # frequency list into an error rate: how often the term was said
                 # correctly against how often it came out mangled. Absent from
@@ -254,6 +332,7 @@ def main() -> None:
                 "tier": e.tier,
                 "evidence": evidence,
                 "category": category,
+                "entity_type": entity_type,
                 "auditor_models": list(e.auditor_models or []),
                 "approved_at": e.approved_at or None,
                 "word_boundary": e.word_boundary,
@@ -295,6 +374,11 @@ def main() -> None:
     print(f"category=other, unreviewed (review before release): {len(review_other)}")
     for line in review_other:
         print(f"  - {line}")
+    print(f"entity_type verdicts applied: {len(entity_type_review)} "
+          f"(scripts/entity-type-review.tsv)")
+    print(f"entity_type missing (classify before release): {len(entity_type_missing)}")
+    for line in entity_type_missing:
+        print(f"  - {line}")
     if unknown_source:
         print(f"!! unmapped source -> evidence='unknown': {len(unknown_source)}")
         print("   add it to EVIDENCE_BY_SOURCE and document it in docs/SCHEMA.md")
@@ -309,6 +393,7 @@ def main() -> None:
                     "shipped": len(shipped),
                     "dropped_person": dropped_person,
                     "review_other": review_other,
+                    "entity_type_missing": entity_type_missing,
                     "unknown_source": unknown_source,
                 },
                 ensure_ascii=False,

@@ -84,7 +84,7 @@ is why every number in this card carries a marker the release checker verifies.
 ## Fields
 
 `wrong`, `right`, `corpus_count`, `observed_count`, `tier`, `evidence`, `category`,
-`auditor_models`, `approved_at`, `word_boundary`, `apply_scope`.
+`entity_type` (from the first snapshot after v2026.10), `auditor_models`, `approved_at`, `word_boundary`, `apply_scope`.
 Field-by-field definitions: [`docs/SCHEMA.md`](https://github.com/woongstardev/ko-finance-asr-corrections/blob/main/docs/SCHEMA.md).
 
 ## How it was verified

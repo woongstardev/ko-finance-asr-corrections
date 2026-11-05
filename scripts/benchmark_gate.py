@@ -68,8 +68,12 @@ def check_eval_growth(candidate_pairs: Path, tmp: Path, fail, warn) -> Path:
     # `category` is refreshed from the snapshot on every build (see
     # make_eval_set.py): it labels the pair, not the question, so a pair moving
     # from `other` to `term` must not read as an item whose content changed.
+    # `entity_type` is the same kind of label (SCHEMA.md → entity_type) and is
+    # refreshed the same way, so it is excluded for the same reason.
+    LABELS = ("category", "entity_type")
+
     def content(item: dict) -> dict:
-        return {k: v for k, v in item.items() if k != "category"}
+        return {k: v for k, v in item.items() if k not in LABELS}
 
     for item_id, item in old.items():
         if item_id in new:

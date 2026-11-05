@@ -101,6 +101,9 @@ def _error_item(item_id: str, frame: str, surface: str, pair: dict, variant: str
         "wrong": wrong,
         "right": right,
         "category": pair.get("category") or "other",
+        # SCHEMA.md → entity_type. Only when the pair has one: snapshots up to
+        # v2026.10 do not, and the scorer files such items under "unlabeled".
+        **({"entity_type": pair["entity_type"]} if pair.get("entity_type") else {}),
         "tier": pair.get("tier"),
     }
 
@@ -115,6 +118,7 @@ def build(pairs: list[dict], traps: list[dict],
     for pair in ordered:
         wrong, right = pair["wrong"], pair["right"]
         category = pair.get("category") or "other"
+        entity_type = pair.get("entity_type")
         slug = pair_slug(wrong)
         if slugs.setdefault(slug, wrong) != wrong:
             raise SystemExit(
@@ -143,7 +147,16 @@ def build(pairs: list[dict], traps: list[dict],
                 # true without touching input/expected, so committed predictions
                 # stay valid. scripts/benchmark_gate.py excludes it from its
                 # "did an item change" comparison for the same reason.
-                return {**old, "category": category} if "category" in old else old
+                refreshed = {**old, "category": category} if "category" in old else dict(old)
+                # `entity_type` is the same kind of label and is refreshed the
+                # same way - including onto items built before the field
+                # existed, which is every item carried over from mini-v0.8.
+                # The benchmark gate strips it too.
+                if entity_type:
+                    refreshed["entity_type"] = entity_type
+                else:
+                    refreshed.pop("entity_type", None)
+                return refreshed
             return None
 
         for k in range(ERRORS_PER_PAIR):
@@ -172,6 +185,7 @@ def build(pairs: list[dict], traps: list[dict],
                 "wrong": wrong,
                 "right": right,
                 "category": category,
+                **({"entity_type": entity_type} if entity_type else {}),
                 "tier": pair.get("tier"),
             }
         )

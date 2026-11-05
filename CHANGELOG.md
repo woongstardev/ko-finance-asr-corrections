@@ -14,6 +14,19 @@ section becomes the next release's notes.
 
 ## [Unreleased]
 
+### Schema
+- New field `entity_type` on every pair: what kind of thing the corrected form names
+  (`listed_company`, `private_company`, `index`, `industry`, `metric`, `macro`,
+  `finance_term`, `number`, `general`). Added beside `category`, which is unchanged, so
+  existing consumers keep working; a field addition is still a minor version
+  (`docs/SCHEMA.md`). Verdicts live in `scripts/entity-type-review.tsv` (2026-11-05)
+
+### Benchmark
+- Eval items carry the pair's `entity_type` as a label (item ids, inputs and expected outputs
+  are unchanged); `score.py` reports `by_entity_type`, and `aggregate_runs.py` gives each
+  entity type's net score a paired bootstrap 95% CI over pairs, printing no number for
+  slices under 20 pairs (2026-11-05)
+
 ## [v2026.10] - 2026-10-16
 
 ### Added

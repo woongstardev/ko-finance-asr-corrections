@@ -15,6 +15,7 @@ tests exist so the fixes cannot quietly regress:
   * schema contract: types, enums, primary key, csv agreement, sort order
   * withdrawn history: a pair cannot be both withdrawn and shipped
   * the derived biasing list drifting from the pairs it is derived from
+  * entity_type: the exporter's derivation order and the verdict-file checks
 """
 
 from __future__ import annotations
@@ -25,8 +26,10 @@ import json
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parent.parent
 VALIDATE = REPO / "scripts" / "validate_snapshot.py"
@@ -53,7 +56,8 @@ def snapshot(pairs: list[dict]) -> dict:
 
 
 def write(directory: Path, payload: dict, *, withdrawn: dict | None = None,
-          biasing: list[str] | None = None, review: str = "") -> None:
+          biasing: list[str] | None = None, review: str = "",
+          entity_review: str = "") -> None:
     (directory / "pairs.json").write_text(json.dumps(payload, ensure_ascii=False),
                                           encoding="utf-8")
     rows = [{**p, "auditor_models": ";".join(p["auditor_models"])} for p in payload["pairs"]]
@@ -69,6 +73,8 @@ def write(directory: Path, payload: dict, *, withdrawn: dict | None = None,
             "# header\n" + "\n".join(f"{t}\t1" for t in biasing) + "\n", encoding="utf-8")
     (directory / "category-review.tsv").write_text(
         "# fixture verdicts\n" + review, encoding="utf-8")
+    (directory / "entity-type-review.tsv").write_text(
+        "# fixture verdicts\n" + entity_review, encoding="utf-8")
 
 
 def validate(directory: Path) -> subprocess.CompletedProcess:
@@ -77,7 +83,8 @@ def validate(directory: Path) -> subprocess.CompletedProcess:
     # pair this two-pair fixture does not contain.
     return subprocess.run(
         [sys.executable, str(VALIDATE), "--dir", str(directory), "--skip-prose",
-         "--category-review", str(directory / "category-review.tsv")],
+         "--category-review", str(directory / "category-review.tsv"),
+         "--entity-type-review", str(directory / "entity-type-review.tsv")],
         capture_output=True, text=True, cwd=REPO,
     )
 
@@ -196,6 +203,137 @@ class GateTests(unittest.TestCase):
         self.check_warns(lambda p: p["pairs"][0].update(category="other"),
                          "without a verdict")
 
+    # SCHEMA.md → entity_type. Same verdict-file rules as category, plus the
+    # transition: the committed snapshot predates the field and must still pass.
+    @staticmethod
+    def typed(payload):
+        for pair in payload["pairs"]:
+            pair["entity_type"] = "industry"
+
+    def test_entity_type_absent_everywhere_still_passes(self):
+        self.check_warns(lambda p: None, "predates the field")
+
+    def test_entity_type_present_passes(self):
+        self.check(self.typed, None)
+
+    def test_entity_type_unknown_value(self):
+        def bad(payload):
+            self.typed(payload)
+            payload["pairs"][0]["entity_type"] = "company"
+        self.check(bad, "entity_type='company' not in")
+
+    def test_entity_type_wrong_type(self):
+        def bad(payload):
+            self.typed(payload)
+            payload["pairs"][0]["entity_type"] = 3
+        self.check(bad, "'entity_type' is int")
+
+    def test_entity_type_missing_on_one_pair(self):
+        def partial(payload):
+            self.typed(payload)
+            del payload["pairs"][1]["entity_type"]
+        self.check_warns(partial, "classify it before release")
+
+    def test_entity_type_null(self):
+        def null(payload):
+            self.typed(payload)
+            payload["pairs"][0]["entity_type"] = None
+        self.check_warns(null, "classify it before release")
+
+    def test_entity_type_csv_drift(self):
+        """The csv must carry the column whenever the json does."""
+        payload = snapshot([copy.deepcopy(PAIR), copy.deepcopy(SECOND)])
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            write(directory, payload)  # csv written without the field
+            self.typed(payload)
+            (directory / "pairs.json").write_text(
+                json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+            result = validate(directory)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("field 'entity_type'", result.stderr)
+
+    def test_entity_type_verdict_line_malformed(self):
+        self.check(self.typed, "expected wrong<TAB>right<TAB>entity_type",
+                   entity_review="변합기\t변압기\n")
+
+    def test_entity_type_verdict_unknown_value(self):
+        self.check(self.typed, "entity_type='sector' not in",
+                   entity_review="변합기\t변압기\tsector\twhy\n")
+
+    def test_entity_type_verdict_duplicated(self):
+        self.check(self.typed, "duplicate verdict",
+                   entity_review="변합기\t변압기\tindustry\twhy\n"
+                                 "변합기\t변압기\tindustry\twhy\n")
+
+    def test_entity_type_verdict_names_absent_pair(self):
+        self.check_warns(self.typed, "not in this snapshot",
+                         entity_review="없는말\t없는말들\tindustry\twithdrawn upstream\n")
+
+
+def load_exporter():
+    """scripts/export_pairs.py without the upstream pipeline it imports at load.
+
+    The derivation under test is pure; the stubs only satisfy the module-level
+    imports, which need a database and a registry this test does not have.
+    """
+    import importlib.util
+    stubs = {name: types.ModuleType(name) for name in (
+        "pipeline", "pipeline.correction_cycle", "pipeline.correction_store",
+        "pipeline.registry")}
+    stubs["pipeline.correction_cycle"].verified_kind = None
+    stubs["pipeline.correction_store"].load_dictionary_rows = None
+    stubs["pipeline.registry"].get_registry = None
+    with mock.patch.dict(sys.modules, stubs):
+        spec = importlib.util.spec_from_file_location(
+            "export_pairs", REPO / "scripts" / "export_pairs.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    return module
+
+
+class EntityTypeDerivationTests(unittest.TestCase):
+    """SCHEMA.md → entity_type: verdict file, then category, then registry."""
+
+    def setUp(self):
+        self.of = load_exporter().entity_type_of
+
+    def pair(self, **fields) -> dict:
+        return {"wrong": "오라늄", "right": "우라늄", "category": "stock",
+                "ticker": None, "market": None, **fields}
+
+    def test_verdict_beats_the_registry(self):
+        """The registry maps 우라늄 to a miner's ticker; the verdict says commodity."""
+        pair = self.pair(ticker="CCJ", market="NYSE")
+        self.assertEqual(self.of(pair, {}), "listed_company")
+        self.assertEqual(self.of(pair, {("오라늄", "우라늄"): "industry"}), "industry")
+
+    def test_verdict_beats_category(self):
+        self.assertEqual(self.of(self.pair(category="general"),
+                                 {("오라늄", "우라늄"): "metric"}), "metric")
+
+    def test_caret_ticker_is_an_index(self):
+        self.assertEqual(self.of(self.pair(ticker="^KS11", market="KOSPI"), {}), "index")
+
+    def test_unknown_market_is_a_private_company(self):
+        self.assertEqual(self.of(self.pair(ticker="OPENAI", market="UNKNOWN"), {}),
+                         "private_company")
+
+    def test_listed_markets(self):
+        for market in ("KOSPI", "KOSDAQ", "NASDAQ", "NYSE", "AMEX"):
+            self.assertEqual(self.of(self.pair(ticker="X", market=market), {}),
+                             "listed_company", market)
+
+    def test_number_and_general_carry_over(self):
+        self.assertEqual(self.of(self.pair(category="number"), {}), "number")
+        self.assertEqual(self.of(self.pair(category="general"), {}), "general")
+
+    def test_everything_else_is_unclassified(self):
+        self.assertIsNone(self.of(self.pair(category="term"), {}))
+        self.assertIsNone(self.of(self.pair(category="other"), {}))
+        self.assertIsNone(self.of(self.pair(), {}))  # stock, registry miss
+        self.assertIsNone(self.of(self.pair(ticker="X", market="MARS"), {}))
+
 
 class CorpusCoverageTests(unittest.TestCase):
     """The gate in refresh_snapshot, which needs the published snapshot to compare."""
@@ -267,6 +405,12 @@ class WeeklyDiffTests(unittest.TestCase):
         moved = {**self.pair, "category": self.pair["category"] + "-moved"}
         diff = self.module.diff_pairs({self.key: self.pair}, {self.key: moved})
         self.assertEqual(diff["meta_changed"], [(self.key, ["category"])])
+
+    def test_entity_type_arrival_is_change(self):
+        """The first export with the field reports it on every pair, like category."""
+        typed = {**self.pair, "entity_type": "industry"}
+        diff = self.module.diff_pairs({self.key: self.pair}, {self.key: typed})
+        self.assertEqual(diff["meta_changed"], [(self.key, ["entity_type"])])
 
 
 class CounterexampleSignalTests(unittest.TestCase):
