@@ -14,6 +14,8 @@ section becomes the next release's notes.
 
 ## [Unreleased]
 
+## [v2026.12] - 2026-12-02
+
 ### Added
 - `1위일비 → 일희일비` (2026-12-02)
 - `2차지 같은 → 2차전지 같은` (2026-12-02)
