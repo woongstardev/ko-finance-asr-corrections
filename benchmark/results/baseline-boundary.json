@@ -1,10 +1,10 @@
 {
  "items": {
-  "total": 1193,
-  "error": 911,
-  "guard": 282
+  "total": 1632,
+  "error": 1262,
+  "guard": 370
  },
- "fixed": 911,
+ "fixed": 1262,
  "missed": 0,
  "mangled": 0,
  "over_corrections": {
@@ -14,42 +14,114 @@
   "trap": 45
  },
  "recall": 1.0,
- "over_correction_rate": 0.038558256496227995,
- "precision_proxy": 0.9519331243469175,
- "net_score": 0.9495060373216246,
+ "over_correction_rate": 0.028186274509803922,
+ "precision_proxy": 0.9648318042813455,
+ "net_score": 0.9635499207606973,
  "missing_predictions": 0,
  "by_category": {
   "stock": {
-   "items": 570,
-   "fixed": 456,
+   "items": 649,
+   "fixed": 519,
+   "missed": 0,
+   "mangled": 0,
+   "over": 0
+  },
+  "general": {
+   "items": 110,
+   "fixed": 88,
    "missed": 0,
    "mangled": 0,
    "over": 0
   },
   "number": {
-   "items": 35,
-   "fixed": 28,
-   "missed": 0,
-   "mangled": 0,
-   "over": 0
-  },
-  "term": {
-   "items": 434,
-   "fixed": 347,
-   "missed": 0,
-   "mangled": 0,
-   "over": 1
-  },
-  "general": {
    "items": 70,
    "fixed": 56,
    "missed": 0,
    "mangled": 0,
    "over": 0
   },
+  "term": {
+   "items": 679,
+   "fixed": 543,
+   "missed": 0,
+   "mangled": 0,
+   "over": 1
+  },
   "other": {
-   "items": 30,
-   "fixed": 24,
+   "items": 70,
+   "fixed": 56,
+   "missed": 0,
+   "mangled": 0,
+   "over": 0
+  },
+  "trap": {
+   "items": 54,
+   "fixed": 0,
+   "missed": 0,
+   "mangled": 0,
+   "over": 45
+  }
+ },
+ "by_entity_type": {
+  "listed_company": {
+   "items": 559,
+   "fixed": 447,
+   "missed": 0,
+   "mangled": 0,
+   "over": 0
+  },
+  "general": {
+   "items": 110,
+   "fixed": 88,
+   "missed": 0,
+   "mangled": 0,
+   "over": 0
+  },
+  "number": {
+   "items": 70,
+   "fixed": 56,
+   "missed": 0,
+   "mangled": 0,
+   "over": 0
+  },
+  "industry": {
+   "items": 290,
+   "fixed": 232,
+   "missed": 0,
+   "mangled": 0,
+   "over": 0
+  },
+  "finance_term": {
+   "items": 274,
+   "fixed": 219,
+   "missed": 0,
+   "mangled": 0,
+   "over": 0
+  },
+  "macro": {
+   "items": 110,
+   "fixed": 88,
+   "missed": 0,
+   "mangled": 0,
+   "over": 1
+  },
+  "metric": {
+   "items": 75,
+   "fixed": 60,
+   "missed": 0,
+   "mangled": 0,
+   "over": 0
+  },
+  "index": {
+   "items": 45,
+   "fixed": 36,
+   "missed": 0,
+   "mangled": 0,
+   "over": 0
+  },
+  "private_company": {
+   "items": 45,
+   "fixed": 36,
    "missed": 0,
    "mangled": 0,
    "over": 0
@@ -64,12 +136,12 @@
  },
  "by_variant": {
   "plain": {
-   "items": 684,
-   "fixed": 684
+   "items": 948,
+   "fixed": 948
   },
   "spacing": {
-   "items": 227,
-   "fixed": 227
+   "items": 314,
+   "fixed": 314
   }
  },
  "system": "boundary"

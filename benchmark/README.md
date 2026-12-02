@@ -30,7 +30,7 @@ export ANTHROPIC_API_KEY=...                                       # or an API k
 python3 benchmark/llm_reference.py --runs 3
 ```
 
-## The evaluation set (1,193 items) <!-- stat:eval_items -->
+## The evaluation set (1,632 items) <!-- stat:eval_items -->
 
 No caption text appears anywhere in this benchmark. Source transcripts are not
 redistributable and the dataset's hard line excludes them, so every sentence is either a
@@ -38,9 +38,9 @@ template fill or hand-authored for this repo.
 
 | Kind | Items | What it is | Correct behaviour |
 |---|---|---|---|
-| `error` / plain | 684 | Six carrier templates filled with a pair's `wrong` form, 3 per pair | Replace the slot with `right` |
-| `error` / spacing | 227 | The same, with the spacing of `wrong` damaged — a space inserted mid-word, or a phrase's space removed | Replace the slot with `right` |
-| `clean` | 228 | A template filled with `right` — already correct | Change nothing |
+| `error` / plain | 948 | Six carrier templates filled with a pair's `wrong` form, 3 per pair | Replace the slot with `right` |
+| `error` / spacing | 314 | The same, with the spacing of `wrong` damaged — a space inserted mid-word, or a phrase's space removed | Replace the slot with `right` |
+| `clean` | 316 | A template filled with `right` — already correct | Change nothing |
 | `trap` | 54 | <!-- stat:trap_count --> Hand-authored sentences where a pair's `wrong` string is legitimate Korean (`엔트로피` the physics term, `MCD` the McDonald's ticker, `FFC` the flat cable, `블랙락 시티`, `사업 항목`, `지진 난 주`, `아이비리그`, `삼성 자산운용`, `매도 체결`, `단도체` the transmission conductor, `SMP` the electricity price, `MDI` the chemical, `한반도 지도`, `변동 상황`, `크래프트 하인스`, `영업익` the standard abbreviation, `산업 정책`, `영업 정지`, `근원 PCE` already correct) | Change nothing |
 
 The spacing variants are not synthetic difficulty for its own sake: YouTube auto-captions
@@ -88,23 +88,23 @@ Three ways of using the dataset itself as a correction system (`benchmark/baseli
 None is a proposed method; they exist to give the benchmark a floor and to show what the
 penalty measures.
 
-- **naive** — plain substring replacement, all 135 pairs.
+- **naive** — plain substring replacement, all 316 pairs.
 - **boundary** — whitespace-flexible matching with a non-alphanumeric guard on ASCII keys.
   This mirrors how the upstream pipeline matches.
-- **guarded** — boundary, minus any key shorter than 4 characters (152 <!-- stat:guarded_keys -->
-  of 228 <!-- stat:pair_count --> pairs survive).
+- **guarded** — boundary, minus any key shorter than 4 characters (227 <!-- stat:guarded_keys -->
+  of 316 <!-- stat:pair_count --> pairs survive).
   Short Korean keys are where blind replacement does its damage, and Korean is agglutinative,
   so there is no word boundary to fall back on.
 
 | System | Recall | plain | spacing | Mangled | Over-corr. | Over-corr. rate | Precision (proxy) | **Net score** |
 |---|---|---|---|---|---|---|---|---|
-| naive | 75.2% | 684/684 | 1/227 | 2 | 28 | 2.3% | 95.8% | **72.1%** |
-| boundary | 100.0% | 684/684 | 227/227 | 0 | 46 | 3.9% | 95.2% | **95.0%** |
-| guarded (min key 4) | 66.7% | 456/684 | 152/227 | 0 | 17 | 1.4% | 97.3% | **64.9%** |
+| naive | 75.2% | 948/948 | 1/314 | 2 | 28 | 1.7% | 96.9% | **73.0%** |
+| boundary | 100.0% | 948/948 | 314/314 | 0 | 46 | 2.8% | 96.5% | **96.4%** |
+| guarded (min key 4) | 71.9% | 681/948 | 227/314 | 0 | 17 | 1.0% | 98.2% | **70.6%** |
 | gpt-5.6-sol, no dictionary (3 runs) ‡ | 70.8% ±0.3 | — | — | 176.3 | 28.7 | 2.6% | 74.4% | **67.4% ±0.4** |
 | Claude Opus 5, no dictionary (3 runs) † | 63.8% ±0.3 | — | — | 113.7 | 9.3 | 1.9% | 64.7% | **61.2% ±0.2** |
 
-‡ Measured on `mini-v0.7`'s 1,100 items — one snapshot behind the dictionary rows above. The
+‡ Measured on `mini-v0.7`'s 1,100 items — two snapshots behind the dictionary rows above. The
 comparison it supports is 94.8% for the dictionary against 67.4% for the model, both on those
 1,100 items, same scorer. It was refreshed the same day `mini-v0.7` shipped, which is only affordable because
 the row costs a subscription rather than an invoice — see the CLI table below. It reached the table because it costs a subscription rather than an invoice —
@@ -112,7 +112,7 @@ see the CLI table below — and a row nobody can afford to refresh becomes the r
 
 † Measured on `mini-v0.2` (482 items, 89 pairs) and carried forward unchanged, kept as the
 record of what a different model did on a smaller set. An LLM row is tied to the eval set it
-was produced against, so it moves only when someone runs it again; these two rows are three
+was produced against, so it moves only when someone runs it again; these two rows are five
 benchmark versions apart and are **not** comparable to each other. The outputs themselves
 **are** committed (`benchmark/results/predictions/`), so either row can be rescored offline.
 The 207 items added in v0.3 are exactly the pairs the dictionary learned after that run,
@@ -160,7 +160,7 @@ and not narrowly** — on `mini-v0.7`, the same 1,100 items for both, 94.8% agai
 Until this month the comparison had to be quoted from `mini-v0.2` (88.7% against 61.2%),
 because the LLM row was three benchmark versions behind and refreshing it meant paying for
 another API run. It was current at `mini-v0.7` because the row can be produced through a coding CLI on an
-existing subscription (at `mini-v0.8` it is one snapshot behind again, ‡ above); the shape of the answer did not change, which is worth stating plainly
+existing subscription (at `mini-v0.9` it is two snapshots behind again, ‡ above); the shape of the answer did not change, which is worth stating plainly
 since a same-version rerun was always the honest test of the older claim.
 
 The interesting part is that the LLM wins the axis the dictionary was supposed to lose:
@@ -203,11 +203,11 @@ The discriminating signal is the over-correction axis. See limitations.
 The trap set grew from 14 to 40 and the eval set from 456 to 482 items, so **v0.2 numbers are
 not comparable to v0 numbers.** Both are recorded here rather than quietly overwritten:
 
-| System | v0 (89 pairs, 14 traps) | v0.2 (89, 40) | v0.3 (130, 40) | v0.4 (135, 47) | v0.5 (179, 47) | v0.6 (179, 51) | v0.7 (210, 51) | v0.8 (228, 54) |
-|---|---|---|---|---|---|---|---|---|
-| naive | 72.8% | 68.8% | 71.5% | 70.9% | 71.9% | 71.6% | 72.1% | 72.1% |
-| boundary | 96.0% | 88.7% | 93.3% | 92.4% | 94.4% | 93.8% | 94.8% | **95.0%** |
-| guarded | 67.4% | 63.7% | 57.2% | 58.8% | 66.2% | 66.2% | 67.8% | 64.9% |
+| System | v0 (89 pairs, 14 traps) | v0.2 (89, 40) | v0.3 (130, 40) | v0.4 (135, 47) | v0.5 (179, 47) | v0.6 (179, 51) | v0.7 (210, 51) | v0.8 (228, 54) | v0.9 (316, 54) |
+|---|---|---|---|---|---|---|---|---|---|
+| naive | 72.8% | 68.8% | 71.5% | 70.9% | 71.9% | 71.6% | 72.1% | 72.1% | 73.0% |
+| boundary | 96.0% | 88.7% | 93.3% | 92.4% | 94.4% | 93.8% | 94.8% | 95.0% | **96.4%** |
+| guarded | 67.4% | 63.7% | 57.2% | 58.8% | 66.2% | 66.2% | 67.8% | 64.9% | 70.6% |
 
 v0.2 → v0.3 moves for three reasons at once, and they pull in different directions. 41 net new
 pairs enlarge the error set; three unsafe keys were withdrawn or narrowed, which is why
@@ -233,7 +233,14 @@ ranked `SK 하인` (6 characters) above `SK하인수` (5). The gate caught it as
 items before publication, and the fix - measure length without spaces, as the production
 replacer does - leaves every previously published number unchanged.
 
-v0.7 → v0.8 is 18 pairs and three traps. Twelve of the 18 keys are three characters - eight of
+v0.8 → v0.9 is 88 pairs, none removed, and no new traps. No baseline gains or loses a single
+over-correction (28, 46 and 17, split between traps and one `clean` item exactly as in v0.8), so every net score rises only because
+the error set grew from 911 to 1,262 items against a fixed trap set. `guarded` gains the most
+(64.9 → 70.6%) because 75 of the 88 new keys are four characters or longer without spaces —
+`회사체 스프레드`, `재미나이한테`, `레인보 로보틱스` — so its length floor keeps 227 of 316 pairs
+where it kept 152 of 228.
+
+v0.7 → v0.8 was 18 pairs and three traps. Twelve of the 18 keys are three characters - eight of
 them the `업정` ending keys that replaced the withdrawn stem - so the length floor discards them
 and `guarded` falls (67.8 → 64.9%), the reverse of v0.7. `boundary` rises to 95.0% and gains
 two over-corrections (44 → 46), both from `근원 PC`: its trap, and the first `clean` item any
@@ -254,7 +261,7 @@ over-corrections (40 → 44) and leave `guarded` untouched, because all four key
 characters and its length floor had already discarded them - the same trade that costs it
 31.7 points of recall.
 
-Quote the benchmark identifier (`ko-finance-asr-corrections/mini-v0.8`, in `eval-set.json`)
+Quote the benchmark identifier (`ko-finance-asr-corrections/mini-v0.9`, in `eval-set.json`)
 with any number taken from here. A benchmark whose numbers move without a version is worse
 than no benchmark.
 
@@ -475,7 +482,7 @@ a hosted Qwen.
   sentences are synthetic, so there is no transcript contamination — but pair-knowledge
   contamination is real and belongs in the result's interpretation.
 
-## Limitations (mini-v0.8)
+## Limitations (mini-v0.9)
 
 - **In-domain by construction.** Error items are generated from the same pairs a dictionary
   system would use, so a lookup baseline reaches 100% recall on the main table. That measures
@@ -501,15 +508,15 @@ a hosted Qwen.
   key that already had one, and they fire just as reliably. The trap set is a floor on the
   false-positive surface, never a measurement of it.
 - **The traps are adversarial to substring matching by construction.** Every one was checked
-  to fire under the `boundary` matcher before being kept; on `mini-v0.8` that baseline
+  to fire under the `boundary` matcher before being kept; on `mini-v0.9` that baseline
   over-corrects on 45 of 54, and the other 9 trigger keys that have since been withdrawn or
   narrowed. That makes the trap axis a floor for dictionary systems rather
   than a ranking among them; it discriminates where it is meant to, between systems that use
   context and systems that do not.
-- **One LLM, one prompt, one effort level.** The LLM row is a reference point, not a survey:
-  a different prompt (few-shot, or one that tells the model it may decline) would move it, and
-  no other model has been run. Read it as "a strong general model, told only what the task is,
-  lands here", not as a ceiling for LLMs on this task.
+- **Two LLMs, one prompt, one effort level each.** The LLM rows are reference points, not a
+  survey: a different prompt (few-shot, or one that tells the model it may decline) would move
+  them, and no third model has been run. Read them as "a strong general model, told only what
+  the task is, lands here", not as a ceiling for LLMs on this task.
 - **`mangled` is stricter than "wrong".** The scorer compares against one gold string, so a
   correction that is defensible but differently spelled, spaced, or inflected counts as a
   confident error. For dictionary systems this never bites; for generative systems it costs

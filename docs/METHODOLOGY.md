@@ -87,19 +87,19 @@ expensive, uncertain layer has to get right.
 
 ## Composition of the current snapshot
 
-The snapshot holds 228 pairs <!-- stat:pair_count -->:
+The snapshot holds 316 pairs <!-- stat:pair_count -->:
 
 | Split | Count |
 |---|---|
-| Tier A — a person approved it | 72 <!-- stat:tier_a --> |
-| Tier B — promoted automatically | 156 <!-- stat:tier_b --> |
-| `stock` | 114 <!-- stat:category:stock --> |
-| `term` | 87 <!-- stat:category:term --> |
-| `general` | 14 <!-- stat:category:general --> |
-| `other` | 6 <!-- stat:category:other --> |
-| `number` | 7 <!-- stat:category:number --> |
+| Tier A — a person approved it | 74 <!-- stat:tier_a --> |
+| Tier B — promoted automatically | 242 <!-- stat:tier_b --> |
+| `stock` | 130 <!-- stat:category:stock --> |
+| `term` | 136 <!-- stat:category:term --> |
+| `general` | 22 <!-- stat:category:general --> |
+| `other` | 14 <!-- stat:category:other --> |
+| `number` | 14 <!-- stat:category:number --> |
 
-`other` is 42 here for a reason that is about tooling rather than vocabulary: until 2026-09-02
+`other` was once 42 for a reason that is about tooling rather than vocabulary: until 2026-09-02
 the category came only from the registry, so every pair the registry could not resolve landed
 there — sector abbreviations, indices carrying a particle, unlisted companies and a handful of
 ordinary Korean words, all in one bucket. Those 42 were classified by recorded verdict (`scripts/category-review.tsv`), and the table
@@ -107,15 +107,16 @@ above is the result: `other` is now what its name says rather than a record of r
 coverage. Every snapshot since has classified its own new pairs the same way — 31 of them on
 2026-09-08 — so the queue the exporter prints is what is genuinely new, not a backlog.
 
-By verification path: 72 `human`, 42 `goldset-alignment`, 114 `auditor-consensus` — the
+By verification path: 74 `human`, 42 `goldset-alignment`, 200 `auditor-consensus` — the
 alignment path did not exist at the first snapshot and now covers 42 pairs, which is why
 `evidence` had to stop being implied by `tier`.
 
-Tier B pairs carry auditor model ids only when auditors promoted them: the 114
-`auditor-consensus` pairs carry two (83) or four (31), and the 42 `goldset-alignment` pairs
-carry none. Tier A pairs usually carry none — but not
-by construction, and one shipped pair (`업항 → 업황`) is Tier A *with* both ids, because a
-person approved a pair that had already reached auditor consensus. Provenance therefore
+Tier B pairs carry auditor model ids only when auditors promoted them: the 200
+`auditor-consensus` pairs carry two (83), three (86) or four (31), and the 42
+`goldset-alignment` pairs carry none. Tier A pairs usually carry none — but not
+by construction, and three shipped pairs (`업항 → 업황`, `심택 → 심텍`, `태양강 → 태양광`) are
+Tier A *with* auditor ids, because a person approved a pair that had already reached auditor
+consensus. Provenance therefore
 lives in its own `evidence` field rather than being inferred from `tier` or from whether
 `auditor_models` is empty. See [`SCHEMA.md`](SCHEMA.md).
 
@@ -170,7 +171,7 @@ Two consequences worth stating for anyone reproducing this:
   `외한 → 외환`, because the longer key carries its own context and cannot structurally match
   inside `제외한`. Putting context in the key beats bolting a guard onto a short one. Korean
   is agglutinative, so there is no word boundary to fall back on; the benchmark's `guarded`
-  baseline shows what a blunt length rule costs (32 points of recall).
+  baseline shows what a blunt length rule costs (28 points of recall on `mini-v0.9`).
 - **Whitespace-flexible matching is mandatory, not an optimization.** Auto-captions drop the
   space at event boundaries essentially always, so exact matching misses most real
   occurrences.
@@ -208,7 +209,8 @@ and then a language model picks the wrong word from the neighbourhood.
 
 That is also the argument for why a dictionary helps here at all. If the acoustic difference
 between `하이닉스` and `하이니스` is one jamo, no amount of context recovers which listed
-company was meant — but an observation that this specific corruption occurred 672 times does.
+company was meant — but an observation that this specific corruption occurred 672 times in the first snapshot's corpus
+(and keeps growing with it) does.
 
 Two honest limits. This is **jamo, not pronunciation**: no phonological rules are applied, so
 the analysis under-counts errors that are identical in speech but differ in spelling. And the

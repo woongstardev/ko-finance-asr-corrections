@@ -124,3 +124,71 @@ K뷰T	K뷰티	term	sector theme
 업정입니다	업종입니다	term	industry sector + copula
 업정과	업종과	term	industry sector + conjunctive particle
 업정인	업종인	term	industry sector + copula modifier
+#
+# Added 2026-12-02 from the 2026-12-02 dry-run (316-pair candidate).
+금융 기간	금융 기관	term	financial institution
+내구제	내구재	term	durable goods, read as the macro indicator (내구재 수주)
+모건 스탠이	모건 스탠리	stock	Morgan Stanley; listed, spaced form misses the registry
+모건스니	모건스탠리	stock	Morgan Stanley, second misrecognition
+손매도	순매도	term	net selling
+무료 정부방	무료 정보방	term	free stock-tip chat room; market-promotion vocabulary
+실전 발표	실적 발표	term	earnings release
+필트로 해서	필두로 해서	general	ordinary idiom ('led by')
+필트로 한	필두로 한	general	ordinary idiom, modifier form
+추여 봤습니다	추려 봤습니다	general	ordinary verb ('picked out')
+종소용주	중소형주	term	small- and mid-cap stocks
+중소용주	중소형주	term	small- and mid-cap stocks, second misrecognition
+연세적으로	연쇄적으로	general	ordinary adverb
+연준장이	연준 의장이	term	Fed chair
+1위일비	일희일비	general	ordinary idiom
+MCC 가격	MLCC 가격	term	MLCC (capacitor) price
+알테오지는 오늘	알테오젠은 오늘	stock	Alteogen; listed, particle and following word keep it out of the registry
+회사체 금리	회사채 금리	term	corporate bond yield
+회사체 시장	회사채 시장	term	corporate bond market
+회사체 수익률	회사채 수익률	term	corporate bond yield
+회사체 스프레드	회사채 스프레드	term	corporate bond spread
+회사체 발행	회사채 발행	term	corporate bond issuance
+패드워치	페드워치	term	CME FedWatch rate probabilities
+선반형	선반영	term	priced in
+재미나이가	제미나이가	other	Gemini; product, not an issuer
+재미나이를	제미나이를	other	Gemini; product, not an issuer
+재미나이도	제미나이도	other	Gemini; product, not an issuer
+재미나이한테	제미나이한테	other	Gemini; product, not an issuer
+재미나이의	제미나이의	other	Gemini; product, not an issuer
+재미나이랑	제미나이랑	other	Gemini; product, not an issuer
+히토류	희토류	term	rare earths; commodity
+M&를	M&A를	term	M&A
+원하로	원화로	term	Korean won; currency
+고스란이	고스란히	general	ordinary adverb
+메리치 증권	메리츠증권	other	Meritz Securities; wholly owned by its listed holding company since 2023, not separately listed
+엔스로픽	앤트로픽	other	Anthropic; private company, no ticker
+양극제를	양극재를	term	cathode material
+양극제가	양극재가	term	cathode material
+양극제는	양극재는	term	cathode material
+양극제에	양극재에	term	cathode material
+양극제도	양극재도	term	cathode material
+양극제와	양극재와	term	cathode material
+양극제 공급	양극재 공급	term	cathode material supply
+3전 닉스	삼전닉스	stock	Samsung Electronics + SK hynix shorthand; first entity
+일한 전쟁	이란 전쟁	term	Iran war; geopolitical macro event
+선재적인	선제적인	general	ordinary adjective
+전널 대비	전월 대비	term	month over month, as quoted for macro releases
+제압 바이오	제약 바이오	term	pharma/bio sector
+순남매	순환매	term	sector rotation
+주주원 정책	주주환원 정책	term	shareholder return policy
+주주원을	주주환원을	term	shareholder return
+터너라운드	턴어라운드	term	turnaround
+석유학	석유화학	term	petrochemicals sector
+가음할	가늠할	general	ordinary verb
+주조 환원	주주 환원	term	shareholder return
+미국 비테크	미국 빅테크	term	US big tech
+네러티브	내러티브	term	market narrative
+해지 펀드	헤지 펀드	term	hedge fund
+치플레이션	칩플레이션	term	chip price inflation
+중간성거	중간선거	term	US midterm election
+주조원에	주주환원에	term	shareholder return
+주조원을	주주환원을	term	shareholder return
+주조원이	주주환원이	term	shareholder return
+주조원 정책	주주환원 정책	term	shareholder return policy
+보완주	보안주	term	security-sector stocks
+삼성자 하이닉스	삼성전자 SK하이닉스	stock	Samsung Electronics + SK hynix; first entity

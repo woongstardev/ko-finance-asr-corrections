@@ -153,3 +153,75 @@ ACDS	HTS	finance_term	trading, market-structure or corporate-finance vocabulary
 공매돌	공매도	finance_term	trading, market-structure or corporate-finance vocabulary
 DT 5	DDR5	industry	industry, sector, product, technology or commodity
 우라님	우라늄	industry	commodity; the registry maps it to CCJ, which names a company, not the word
+#
+# Added 2026-12-02 from the 2026-12-02 dry-run (316-pair candidate).
+금융 기간	금융 기관	finance_term	trading, market-structure or corporate-finance vocabulary
+내구제	내구재	macro	macroeconomy, central banks, rates and macro events
+모건 스탠이	모건 스탠리	listed_company	listed company the registry does not resolve in this surface form
+모건스니	모건스탠리	listed_company	listed company the registry does not resolve in this surface form
+손매도	순매도	finance_term	trading, market-structure or corporate-finance vocabulary
+무료 정부방	무료 정보방	finance_term	trading, market-structure or corporate-finance vocabulary
+실전 발표	실적 발표	finance_term	trading, market-structure or corporate-finance vocabulary
+필트로 해서	필두로 해서	general	ordinary Korean
+필트로 한	필두로 한	general	ordinary Korean
+추여 봤습니다	추려 봤습니다	general	ordinary Korean
+종소용주	중소형주	finance_term	trading, market-structure or corporate-finance vocabulary
+중소용주	중소형주	finance_term	trading, market-structure or corporate-finance vocabulary
+연세적으로	연쇄적으로	general	ordinary Korean
+연준장이	연준 의장이	macro	macroeconomy, central banks, rates and macro events
+1위일비	일희일비	general	ordinary Korean
+MCC 가격	MLCC 가격	industry	industry, sector, product, technology or commodity
+알테오지는 오늘	알테오젠은 오늘	listed_company	listed company the registry does not resolve in this surface form
+회사체 금리	회사채 금리	finance_term	trading, market-structure or corporate-finance vocabulary
+회사체 시장	회사채 시장	finance_term	trading, market-structure or corporate-finance vocabulary
+회사체 수익률	회사채 수익률	finance_term	trading, market-structure or corporate-finance vocabulary
+회사체 스프레드	회사채 스프레드	finance_term	trading, market-structure or corporate-finance vocabulary
+회사체 발행	회사채 발행	finance_term	trading, market-structure or corporate-finance vocabulary
+패드워치	페드워치	macro	macroeconomy, central banks, rates and macro events
+선반형	선반영	finance_term	trading, market-structure or corporate-finance vocabulary
+재미나이가	제미나이가	industry	industry, sector, product, technology or commodity
+재미나이를	제미나이를	industry	industry, sector, product, technology or commodity
+재미나이도	제미나이도	industry	industry, sector, product, technology or commodity
+재미나이한테	제미나이한테	industry	industry, sector, product, technology or commodity
+재미나이의	제미나이의	industry	industry, sector, product, technology or commodity
+재미나이랑	제미나이랑	industry	industry, sector, product, technology or commodity
+히토류	희토류	industry	industry, sector, product, technology or commodity
+M&를	M&A를	finance_term	trading, market-structure or corporate-finance vocabulary
+원하로	원화로	macro	macroeconomy, central banks, rates and macro events
+고스란이	고스란히	general	ordinary Korean
+메리치 증권	메리츠증권	private_company	unlisted company or brand
+엔스로픽	앤트로픽	private_company	unlisted company or brand
+양극제를	양극재를	industry	industry, sector, product, technology or commodity
+양극제가	양극재가	industry	industry, sector, product, technology or commodity
+양극제는	양극재는	industry	industry, sector, product, technology or commodity
+양극제에	양극재에	industry	industry, sector, product, technology or commodity
+양극제도	양극재도	industry	industry, sector, product, technology or commodity
+양극제와	양극재와	industry	industry, sector, product, technology or commodity
+양극제 공급	양극재 공급	industry	industry, sector, product, technology or commodity
+3전 닉스	삼전닉스	listed_company	listed company the registry does not resolve in this surface form
+일한 전쟁	이란 전쟁	macro	macroeconomy, central banks, rates and macro events
+선재적인	선제적인	general	ordinary Korean
+전널 대비	전월 대비	macro	macroeconomy, central banks, rates and macro events
+제압 바이오	제약 바이오	industry	industry, sector, product, technology or commodity
+순남매	순환매	finance_term	trading, market-structure or corporate-finance vocabulary
+주주원 정책	주주환원 정책	finance_term	trading, market-structure or corporate-finance vocabulary
+주주원을	주주환원을	finance_term	trading, market-structure or corporate-finance vocabulary
+터너라운드	턴어라운드	finance_term	trading, market-structure or corporate-finance vocabulary
+석유학	석유화학	industry	industry, sector, product, technology or commodity
+가음할	가늠할	general	ordinary Korean
+주조 환원	주주 환원	finance_term	trading, market-structure or corporate-finance vocabulary
+미국 비테크	미국 빅테크	industry	industry, sector, product, technology or commodity
+네러티브	내러티브	finance_term	trading, market-structure or corporate-finance vocabulary
+해지 펀드	헤지 펀드	finance_term	trading, market-structure or corporate-finance vocabulary
+치플레이션	칩플레이션	industry	industry, sector, product, technology or commodity
+중간성거	중간선거	macro	macroeconomy, central banks, rates and macro events
+주조원에	주주환원에	finance_term	trading, market-structure or corporate-finance vocabulary
+주조원을	주주환원을	finance_term	trading, market-structure or corporate-finance vocabulary
+주조원이	주주환원이	finance_term	trading, market-structure or corporate-finance vocabulary
+주조원 정책	주주환원 정책	finance_term	trading, market-structure or corporate-finance vocabulary
+보완주	보안주	industry	industry, sector, product, technology or commodity
+삼성자 하이닉스	삼성전자 SK하이닉스	listed_company	listed company the registry does not resolve in this surface form
+태양강	태양광	industry	industry, sector, product, technology or commodity
+파운더리	파운드리	industry	industry, sector, product, technology or commodity
+휴모노이드	휴머노이드	industry	industry, sector, product, technology or commodity
+휴먼이드	휴머노이드	industry	industry, sector, product, technology or commodity
